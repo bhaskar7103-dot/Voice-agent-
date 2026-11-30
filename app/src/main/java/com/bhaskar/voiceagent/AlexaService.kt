@@ -40,17 +40,27 @@ class AlexaService : AccessibilityService() {
         val root = rootInActiveWindow ?: return false
         val found = findFirstClickableWithDescription(root)
         if (found != null) {
-            return found.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            var target: AccessibilityNodeInfo? = found
+            while (target != null) {
+                if (target.isClickable && target.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+                    return true
+                }
+                target = target.parent
+            }
         }
         return false
     }
 
     private fun findFirstClickableWithDescription(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {
         val desc = node.contentDescription?.toString() ?: ""
-        if (node.isClickable && desc.length > 15 &&
-            (desc.contains("Play video", true) || desc.contains("वीडियो चलाएं") ||
-                desc.contains("minutes", true) || desc.contains("मिनट") ||
-                desc.contains("views", true) || desc.contains("व्यू"))) {
+        val txt = node.text?.toString() ?: ""
+        val all = desc + " " + txt
+        if (all.length > 15 &&
+            (all.contains("Play video", true) || all.contains("वीडियो चलाएं") ||
+                all.contains("minutes", true) || all.contains("मिनट") ||
+                all.contains("seconds", true) || all.contains("सेकंड") ||
+                all.contains("views", true) || all.contains("व्यू") ||
+                all.contains("ago", true) || all.contains("पहले"))) {
             return node
         }
         for (i in 0 until node.childCount) {
