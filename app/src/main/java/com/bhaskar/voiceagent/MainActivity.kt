@@ -196,7 +196,7 @@ class MainActivity : AppCompatActivity() {
                 return true
             }
             wantsSong || (wantsPlay && text.contains("यूट्यूब")) -> {
-                val q = cleanQuery(text, listOf("यूट्यूब", "youtube", "पर", "गाना", "गाने", "सॉन्ग", "song", "बजाओ", "चलाओ", "सुनाओ", "सुनना", "है", "मुझे", "का", "की", "खोलो", "करो"))
+                val q = cleanQuery(text, listOf("यूट्यूब", "youtube", "open", "play", "songs", "song", "and", "on", "in", "from", "search", "से", "पर", "में", "और", "गाना", "गाने", "गानों", "सॉन्ग", "सोंग", "बजाओ", "बजाइए", "बजा", "चलाओ", "चलाइए", "चला", "सुनाओ", "सुनाइए", "सुनना", "सुनाना", "खोलो", "खोल", "खोजो", "सर्च", "है", "मुझे", "मेरा", "का", "की", "के", "करो", "कर", "दो", "प्लीज", "please"))
                 playSong(q)
                 return true
             }
@@ -289,17 +289,24 @@ class MainActivity : AppCompatActivity() {
         }
         reply("ठीक है सर, $query यूट्यूब पर चला रही हूँ")
 
-        handler.postDelayed({
-            val service = AlexaService.instance
-            if (service != null) {
+        val service = AlexaService.instance
+        if (service == null) {
+            resultView.append("\n\nगाना खुद चलाने के लिए Accessibility चालू कीजिए")
+            return
+        }
+        var tries = 0
+        val clicker = object : Runnable {
+            override fun run() {
+                tries++
                 val ok = service.clickFirstVideoResult()
-                if (!ok) {
+                if (!ok && tries < 6) {
+                    handler.postDelayed(this, 2000)
+                } else if (!ok) {
                     resultView.append("\n\nपहला गाना नहीं मिला, आप खुद दबा दीजिए")
                 }
-            } else {
-                resultView.append("\n\nगाना खुद चलाने के लिए Accessibility चालू कीजिए")
             }
-        }, 4500)
+        }
+        handler.postDelayed(clicker, 3500)
     }
 
     private fun openWhatsApp() {
@@ -454,18 +461,4 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setTorch(on: Boolean) {
-        try {
-            val cm = getSystemService(Context.CAMERA_SERVICE) as CameraManager
-            cm.setTorchMode(cm.cameraIdList.first(), on)
-            reply(if (on) "ठीक है सर, टॉर्च चालू" else "ठीक है सर, टॉर्च बंद")
-        } catch (e: Exception) {
-            resultView.append("\n\nटॉर्च में गड़बड़: ${e.message}")
-        }
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        recognizer.destroy()
-                tts.shutdown()
-    }
-}
+      
